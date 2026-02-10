@@ -7,7 +7,6 @@ public class UIManager : MonoBehaviour
     [SerializeField] GameObject _victoryPanel;
     [SerializeField] GameObject _defeatPanel;
 
-
     public void DisplayVictoryPanel()
     {
         _victoryPanel.SetActive(true);

@@ -4,30 +4,33 @@ using UnityEngine;
 
 public class GridManager : MonoBehaviour
 {
+    public int SizeGrid => _sizeGrid;
+    public Cell[,] Grid => _grid;
+    public GameObject[,] FlagGrid => _flagGrid;
 
     [Range(8f, 10f)]
     [SerializeField] int _sizeGrid;
-    public int SizeGrid => _sizeGrid;
+    [SerializeField] float _sizeCells;
     [SerializeField] GameObject _invisibleBoxPrefab;
     [SerializeField] GameObject _visibleBoxPrefab;
     [SerializeField] GameObject _flagPrefab;
     [SerializeField] GameObject _numberPrefab;
-
     [SerializeField] Sprite[] _numbers;
-
-
-    Box[,] _grid;
-    public Box[,] Grid => _grid;
-    GameObject[,] _flagGrid;
-    public GameObject[,] FlagGrid => _flagGrid;
     [SerializeField] Transform _gridContainer;
+    [SerializeField] Transform _flagContainer;
+    [SerializeField] Transform _numbersContainer;
 
+    Cell[,] _grid;
+    GameObject[,] _flagGrid;
+
+    private void Awake()
+    {
+        _grid = new Cell[_sizeGrid, _sizeGrid];
+        _flagGrid = new GameObject[_sizeGrid, _sizeGrid];
+    }
 
     void Start()
     {
-        _grid = new Box[_sizeGrid, _sizeGrid];
-        _flagGrid = new GameObject[_sizeGrid, _sizeGrid];
-
         CreateGrid();
     }
 
@@ -38,46 +41,46 @@ public class GridManager : MonoBehaviour
             for (int j = 0; j < _sizeGrid; j++)
             {
                 GameObject box = Instantiate(_invisibleBoxPrefab, _gridContainer);
-                box.transform.localPosition = new Vector3(i * box.transform.localPosition.x * 2, j * box.transform.localPosition.x * 2, box.transform.localPosition.z);
-                box.GetComponent<Box>().SetPositionXInGrid(i);
-                box.GetComponent<Box>().SetPositionYInGrid(j);
-                _grid[i, j] = box.GetComponent<Box>();
-                PlaceBombOnBox(_grid[i, j]);
+                box.transform.localPosition = new Vector3(i * (_sizeCells / 100), j * (_sizeCells / 100), box.transform.localPosition.z);
+                box.GetComponent<Cell>().PosGridX = i;
+                box.GetComponent<Cell>().PosGridY = j;
+                _grid[i, j] = box.GetComponent<Cell>();
+                PlaceBombOnCell(_grid[i, j]);
             }
         }
     }
 
-    public void ChangeBoxToVisible(Box currentBox)
+    public void ChangeCellToVisible(Cell currentBox)
     {
         int posX = currentBox.PosGridX;
         int posY = currentBox.PosGridY;
         Vector3 position = currentBox.gameObject.transform.position;
         Destroy(currentBox.gameObject);
         _grid[posX, posY] = null;
-        RemoveFlagOnBox(currentBox);
+        RemoveFlagOnCell(currentBox);
 
         GameObject box = Instantiate(_visibleBoxPrefab, _gridContainer);
         box.transform.localPosition = position;
-        box.GetComponent<Box>().SetPositionXInGrid(posX);
-        box.GetComponent<Box>().SetPositionYInGrid(posY);
-        box.GetComponent<Box>().SetIsVisible(true);
-        _grid[posX, posY] = box.GetComponent<Box>();
+        box.GetComponent<Cell>().PosGridX = posX;
+        box.GetComponent<Cell>().PosGridY = posY;
+        box.GetComponent<Cell>().IsVisible = true;
+        _grid[posX, posY] = box.GetComponent<Cell>();
     }
 
-    private void PlaceBombOnBox(Box currentBox)
+    private void PlaceBombOnCell(Cell currentBox)
     {
         int rand = UnityEngine.Random.Range(0, 101);
         if (rand > 90)
-            currentBox.SetBomb(true);
+            currentBox.HasBomb = true;
     }
 
     #region FLAG
-    public void PutFlagOnBox(Box currentBox)
+    public void PutFlagOnCell(Cell currentBox)
     {
-        GameObject flag = Instantiate(_flagPrefab, currentBox.gameObject.transform.position, Quaternion.identity);
+        GameObject flag = Instantiate(_flagPrefab, currentBox.gameObject.transform.position + new Vector3(0, 0, -0.05f), Quaternion.identity, _flagContainer);
         _flagGrid[currentBox.PosGridX, currentBox.PosGridY] = flag;
     }
-    public void RemoveFlagOnBox(Box currentBox)
+    public void RemoveFlagOnCell(Cell currentBox)
     {
         int posX = currentBox.PosGridX;
         int posY = currentBox.PosGridY;
@@ -87,15 +90,15 @@ public class GridManager : MonoBehaviour
     #endregion
 
 
-    public void DisplayNumberBombNearby(Box currentBox, int nbB)
+    public void DisplayNumberBombNearby(Cell currentBox, int nbB)
     {
-        GameObject number = Instantiate(_numberPrefab, currentBox.gameObject.transform.position, Quaternion.identity);
+        GameObject number = Instantiate(_numberPrefab, currentBox.gameObject.transform.position + new Vector3(0, 0, -0.1f), Quaternion.identity, _numbersContainer);
         number.GetComponent<SpriteRenderer>().sprite = _numbers[nbB];
     }
 
-    public bool IsThereOnlyBombBoxes()
+    public bool IsThereOnlyBombCells()
     {
-        foreach (Box box in _grid)
+        foreach (Cell box in _grid)
         {
             if (!box.IsVisible && !box.HasBomb)
             {
